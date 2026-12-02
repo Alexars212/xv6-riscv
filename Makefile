@@ -161,6 +161,7 @@ UPROGS=\
 	$U/_setpriority\
 	$U/_sched4\
 	$U/_aging4\
+	$U/_fstest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
