@@ -190,6 +190,7 @@ iinit()
   initsleeplock(&renamelock, "rename");
   for (i = 0; i < NINODE; i++) {
     initsleeplock(&itable.inode[i].lock, "inode");
+    initsleeplock(&itable.inode[i].applock, "append");
   }
 }
 

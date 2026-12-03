@@ -152,6 +152,16 @@ filewrite(struct file *f, uint64 addr, int n)
     // and 2 blocks of slop for non-aligned writes.
     int max = ((MAXOPBLOCKS - 1 - 1 - 2) / 2) * BSIZE;
     int i = 0;
+//Extra credit:
+    uint start = 0;
+    int append = f->append;
+
+    // An O_APPEND writer takes the per-inode append lock BEFORE its first
+    // begin_op() and holds it until its last chunk is written. It holds no
+    // inode lock and no log slot while it waits for this lock.
+    if(append)
+      acquiresleep(&f->ip->applock);
+//end of extra credit
     while (i < n) {
       int n1 = n - i;
       if (n1 > max)
@@ -159,8 +169,15 @@ filewrite(struct file *f, uint64 addr, int n)
 
       begin_op();
       ilock(f->ip);
-      if(f->append)
-        f->off = f->ip->size;   // find the end of file at EACH write, under the lock
+//Extra credit
+      if(append){
+        if(i == 0)
+          start = f->ip->size;       // end of file, found once, under the lock
+        f->off = start + i;          // later chunks continue from there
+        if(f->off > f->ip->size)     // file was truncated meanwhile
+          f->off = f->ip->size;
+      }
+//end of extra credit
       if ((r = writei(f->ip, 1, addr + i, f->off, n1)) > 0)
         f->off += r;
       iunlock(f->ip);
@@ -172,6 +189,10 @@ filewrite(struct file *f, uint64 addr, int n)
       }
       i += r;
     }
+//Extra credit
+    if(append)
+      releasesleep(&f->ip->applock);
+//end of extra credit
     ret = (i == n ? n : -1);
   } else {
     panic("filewrite");
@@ -179,3 +200,4 @@ filewrite(struct file *f, uint64 addr, int n)
 
   return ret;
 }
+
