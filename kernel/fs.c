@@ -179,6 +179,7 @@ struct {
   struct spinlock lock;
   struct inode inode[NINODE];
 } itable;
+  struct sleeplock renamelock;   // serializes all rename() calls
 
 void
 iinit()
@@ -186,6 +187,7 @@ iinit()
   int i = 0;
 
   initlock(&itable.lock, "itable");
+  initsleeplock(&renamelock, "rename");
   for (i = 0; i < NINODE; i++) {
     initsleeplock(&itable.inode[i].lock, "inode");
   }
